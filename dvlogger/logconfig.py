@@ -241,7 +241,7 @@ class TGHandler(logging.Handler):
             next_flush = math.ceil(cur_time / self.flush_interval) * self.flush_interval
             sleep_time = next_flush - cur_time
             if sleep_time > 0:
-                time.sleep(sleep_time)
+                self.shutdown_event.wait(timeout=sleep_time)
 
             log_entries = []
             while True: # drain queue

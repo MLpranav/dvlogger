@@ -1,4 +1,4 @@
-# dvlogger (v2.0.6)
+# dvlogger (v2.0.7)
 
 ## Requirements
 
