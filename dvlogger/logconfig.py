@@ -44,9 +44,13 @@ def asyncio_exception_handler(loop, context):
         logging.error(f'Non-exception asyncio error: {context}')
         loop.default_exception_handler(context)
 
+_ignored_task_exceptions = ()
+
 async def asyncio_task_wrapper(coro):
     try:
         return await coro
+    except _ignored_task_exceptions:
+        raise
     except Exception as e:
         logging.error('Task exception caught immediately:')
         sys.excepthook(type(e), e, e.__traceback__)
@@ -304,8 +308,13 @@ class TGHandler(logging.Handler):
             self._tg_request(build_req)
             time.sleep(0.05) # 20 messages per second
 
-def setup(level=logging.DEBUG, capture_warnings=True, exception_hook=True, use_tg_handler=False, use_file_handler=False, file_config=None, tg_config=None, log_prefix=None):
+def setup(level=logging.DEBUG, capture_warnings=True, exception_hook=True, use_tg_handler=False, use_file_handler=False, file_config=None, tg_config=None, log_prefix=None, ignored_task_exceptions=()):
     """
+    ignored_task_exceptions [()]
+        Tuple of Exception classes that asyncio tasks re-raise without immediate
+        logging. Other exceptions keep the normal logging behavior. Unhandled
+        exceptions still reach the event loop's exception handler.
+
     file_config
         name [os.path.basename(sys.argv[0]).strip(), dvlogger]
         kind [BASIC] # ROTATING, TIMED, BASIC
@@ -334,6 +343,14 @@ def setup(level=logging.DEBUG, capture_warnings=True, exception_hook=True, use_t
         error_thread_id [None]
         flush_interval [5000] # ms
     """
+
+    global _ignored_task_exceptions
+    if not isinstance(ignored_task_exceptions, tuple) or any(
+        not isinstance(exc, type) or not issubclass(exc, Exception)
+        for exc in ignored_task_exceptions
+    ):
+        raise TypeError('ignored_task_exceptions must be a tuple of Exception classes')
+    _ignored_task_exceptions = ignored_task_exceptions
 
     if file_config is None:
         file_config = {}

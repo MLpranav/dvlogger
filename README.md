@@ -1,4 +1,4 @@
-# dvlogger (v2.0.7)
+# dvlogger (v2.0.8)
 
 ## Requirements
 
@@ -22,6 +22,21 @@ dvlogger.setup(level=logging.DEBUG, capture_warnings=True, exception_hook=True, 
 dvlogger.tg_send_file(FILE_PATH, 'file_name')
 dvlogger.tg_send_file(FILE_OBJECT, 'file_name', 'caption', is_error=True)
 ```
+
+To skip immediate task-error logging for an expected exception, pass its class:
+
+```python
+class NoAccountsAvailable(Exception):
+    pass
+
+dvlogger.setup(ignored_task_exceptions=(NoAccountsAvailable,))
+```
+
+These exceptions (including subclasses) still propagate to the awaiting caller.
+All other exceptions keep their normal logging. This option only affects the
+`asyncio.create_task` wrapper; exceptions left unhandled still reach the event
+loop's exception handler. The default `()` preserves existing behavior. Calling
+`setup()` again without this option resets the exclusions.
 
 ```
 file_config
